@@ -7,7 +7,7 @@ int main()
 {
     string input;
     cout << "Enter your input: ";
-    cin >> input;
+    getline(cin, input);
 
     int length = input.length();
     if (length == 0) 
