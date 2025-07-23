@@ -3,17 +3,6 @@
 
 using namespace std;
 
-bool containsSpecialChar(const string& str) 
-{
-    string specials = " $@#%^&*()-+={}[]|\\:;\"\'<>,.?/";
-    for (char c : str) {
-        if (specials.find(c) != string::npos)
-            return true;
-    }
-    return false;
-}
-
-
 int main()
 {
     string input;
@@ -29,6 +18,7 @@ int main()
 
     bool isValid = true;
     char numbers[] = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9'};
+    char specialChars[] = {' ','!', '@', '#', '$', '%', '^', '&', '*', '(', ')', '-', '=', '+', '{', '}', '[', ']', ':', ';', '"', '\'', '<', '>', ',', '.', '?', '/', '\\'};
 
     for(int i = 0; i < 10; i++) 
     {
@@ -39,13 +29,22 @@ int main()
             break;
         }
     }
-    if (containsSpecialChar(input)) 
+
+    for(int i = 0; i < length; i++) 
     {
-        cout << "Identifier cannot contain special characters." << endl;
-        isValid = false;
+       
+        for (int k = 0; k < sizeof(specialChars)/sizeof(specialChars[0]); k++) 
+        {
+            if (input[i] == specialChars[k]) 
+            {
+                cout << "Invalid character found: " << input[i] << endl;
+                isValid = false;
+                break;
+            }
+        }
     }
 
-    if (isValid) 
+    if (isValid == true) 
     {
         cout << input << " is a valid identifier." << endl;
     } 
@@ -53,5 +52,5 @@ int main()
     {
         cout << input << " is not a valid identifier." << endl;
     }
-
+    return 0;
 }
