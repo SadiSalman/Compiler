@@ -1,0 +1,9 @@
+a
+abc
+23
+int
+for
+float
+4.9
+;
+?
