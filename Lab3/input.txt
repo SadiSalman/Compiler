@@ -1,9 +1,8 @@
-a
-abc
-23
-int
-for
-float
-4.9
-;
-?
+a~d~u
+abc~idi
+23~+~d
+int~else
+for~if
+float~
+4.9~h
+;~?

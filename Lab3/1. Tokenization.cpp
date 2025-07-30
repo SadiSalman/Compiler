@@ -117,6 +117,8 @@ void printToken(const string& token)
         cout << "Error! Cannot identify the token: " << token << endl;
     }
 }
+
+
 int main() 
 {
     string inputfile = "C:\\Users\\HP\\OneDrive\\Documents\\GitHub\\Compiler\\Lab3\\input.txt";
@@ -127,11 +129,33 @@ int main()
         return 1;
     }
 
-    int lineNum = 1;
-    string token;
-    while (getline(file, token)) 
+    int lineCount = 0;
+    string line;
+    string token = "";
+    while (getline(file, line)) 
     {
-        printToken(token);
+        cout << endl << "Line " << lineCount << ": " << line << endl;
+        for (int i = 0; i < line.length(); i++) 
+        {
+            if (line[i] != '~') 
+            {
+                token += line[i];
+            } 
+            else 
+            {
+                if (token != "") 
+                {
+                    printToken(token);
+                    token = "";
+                }
+            }
+        }
+        if (token != "") 
+        {
+            printToken(token);
+        }
+        lineCount++;
+        token = "";
     }
 
     file.close();
