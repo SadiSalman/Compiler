@@ -1,8 +1,14 @@
-a~_d~u
-abc~idi
-_23~+~d~25
-int~else
-for~if
-float~
-4.9~h
-;~?
+a _d u
+abc idi
+_23 + d 25
+int else
+for if
+float
+4.9 h
+; ?
+
+int main()
+{
+    int x = a + b;
+    return x;
+}

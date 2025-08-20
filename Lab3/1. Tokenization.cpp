@@ -79,7 +79,7 @@ bool isAlphanumeric(const string& word)
 }
 bool isPunctuation(char c)
 {
-    string pun = ".,;:!?";
+    string pun = ".,;:!?(){}[]\"";
     for(char p : pun) 
     {
         if (c == p) 
@@ -137,7 +137,7 @@ int main()
         cout << endl << "Line " << lineCount+1 << ": " << line << endl;
         for (int i = 0; i < line.length(); i++) 
         {
-            if (line[i] != '~') 
+            if (line[i] != ' ') 
             {
                 token += line[i];
             } 
