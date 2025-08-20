@@ -134,7 +134,7 @@ int main()
     string token = "";
     while (getline(file, line)) 
     {
-        cout << endl << "Line " << lineCount << ": " << line << endl;
+        cout << endl << "Line " << lineCount+1 << ": " << line << endl;
         for (int i = 0; i < line.length(); i++) 
         {
             if (line[i] != '~') 
