@@ -13,7 +13,8 @@ set<char> symbols = {'(', ')', '{', '}', ';', ','};
 
 bool isKeyword(const string& word) { return keywords.count(word); }
 bool isReturnType(const string& word) { return returnTypes.count(word); }
-bool isIdentifier(const string& word) {
+bool isIdentifier(const string& word) 
+{
     if (word.empty() || isKeyword(word) || isdigit(word[0])) return false;
     for (char ch : word) if (!isalnum(ch) && ch != '_') return false;
     return true;
@@ -37,25 +38,34 @@ struct Token
 
 vector<Token> tokens;
 
-void tokenize(const string& line) {
+void tokenize(const string& line) 
+{
     string current = "";
-    for (char ch : line) {
+    for (char ch : line) 
+    {
         if (isspace(ch)) {
-            if (!current.empty()) {
+            if (!current.empty()) 
+            {
                 tokens.push_back(Token(getTokenType(current), current));
                 current.clear();
             }
-        } else if (symbols.count(ch)) {
-            if (!current.empty()) {
+        } 
+        else if (symbols.count(ch)) 
+        {
+            if (!current.empty()) 
+            {
                 tokens.push_back(Token(getTokenType(current), current));
                 current.clear();
             }
             tokens.push_back(Token("Symbol", string(1, ch)));
-        } else {
+        } 
+        else 
+        {
             current += ch;
         }
     }
-    if (!current.empty()) {
+    if (!current.empty()) 
+    {
         tokens.push_back(Token(getTokenType(current), current));
     }
 }
@@ -77,102 +87,131 @@ struct InvalidFunction
 vector<Function> functions;
 vector<InvalidFunction> invalidFunctions;
 
-void detectFunctions() 
+size_t findFunctionEnd(size_t start) 
 {
-    size_t i = 0;
+    size_t i = start;
+    int parenLevel = 0, braceLevel = 0;
+    bool inParams = false, inBody = false;
+
     while (i < tokens.size()) 
     {
-        if (tokens[i].type == "Return Type" &&
-            i + 1 < tokens.size() && tokens[i + 1].type == "Identifier") 
+        if (tokens[i].value == "(") 
         {
+            parenLevel++;
+            inParams = true;
+        } else if (tokens[i].value == ")") 
+        {
+            parenLevel--;
+            if (parenLevel == 0) inParams = false;
+        } else if (tokens[i].value == "{") 
+        {
+            braceLevel++;
+            inBody = true;
+        } else if (tokens[i].value == "}") 
+        {
+            braceLevel--;
+            if (braceLevel == 0 && inBody) return i;
+        } else if (tokens[i].value == ";" && !inParams && !inBody) 
+        {
+            return i; 
+        }
+        i++;
+    }
+    return string::npos; 
+}
+
+void detectFunctions() 
+{
+    for (size_t i = 0; i < tokens.size(); ++i) 
+    {
+        if (tokens[i].type == "Return Type" &&
+            i + 1 < tokens.size() && tokens[i + 1].type == "Identifier" &&
+            i + 2 < tokens.size() && tokens[i + 2].value == "(") 
+        {
+            size_t end = findFunctionEnd(i);
+            if (end == string::npos) {
+                string snippet = tokens[i].value + " " + tokens[i + 1].value;
+                invalidFunctions.push_back(InvalidFunction("Could not find function end", snippet));
+                continue;
+            }
+
             string returnType = tokens[i].value;
             string name = tokens[i + 1].value;
-            string parameters = "";
-            string body = "";
-            string snippet = returnType + " " + name;
-            size_t j = i + 2;
-
-            if (j >= tokens.size() || tokens[j].value != "(") {
-                invalidFunctions.push_back(InvalidFunction("Missing opening parenthesis", snippet));
-                i = j; // Skip ahead
-                continue;
-            }
-
-            snippet += " (";
-            j++;
+            string parameters = "", body = "";
+            size_t j = i + 3;
             int parenLevel = 1;
-            while (j < tokens.size() && parenLevel > 0) {
+            while (j < tokens.size() && parenLevel > 0) 
+            {
                 if (tokens[j].value == "(") parenLevel++;
                 else if (tokens[j].value == ")") parenLevel--;
-                if (parenLevel > 0) {
-                    parameters += tokens[j].value + " ";
-                    snippet += tokens[j].value + " ";
-                }
+                if (parenLevel > 0) parameters += tokens[j].value + " ";
                 j++;
             }
 
-            if (parenLevel != 0) {
-                invalidFunctions.push_back(InvalidFunction("Unmatched parentheses in parameter list", snippet));
-                while (j < tokens.size() && tokens[j].value != ";" && tokens[j].value != "{") j++;
-                i = j;
+            if (j >= tokens.size()) 
+            {
+                invalidFunctions.push_back(InvalidFunction("Unmatched parentheses", returnType + " " + name));
                 continue;
             }
 
-            snippet += ")";
-
-            if (j >= tokens.size()) {
-                invalidFunctions.push_back(InvalidFunction("Missing function terminator (; or {)", snippet));
-                i = j;
+            if (j >= tokens.size() || (tokens[j].value != ";" && tokens[j].value != "{")) 
+            {
+                invalidFunctions.push_back(InvalidFunction("Missing function terminator", returnType + " " + name + "(" + parameters + ")"));
+                i = j != string::npos ? j : i + 1;
                 continue;
             }
 
-            if (tokens[j].value == ";") {
+            if (tokens[j].value == ";") 
+            {
                 functions.push_back(Function{returnType, name, parameters, ""});
-                i = j + 1;
             } 
-            else if (tokens[j].value == "{") {
-                snippet += " {";
+            else if (tokens[j].value == "{") 
+            {
                 j++;
                 int braceLevel = 1;
-                while (j < tokens.size() && braceLevel > 0) {
+                while (j < tokens.size() && braceLevel > 0) 
+                {
                     if (tokens[j].value == "{") braceLevel++;
                     else if (tokens[j].value == "}") braceLevel--;
-                    if (braceLevel > 0) {
-                        body += tokens[j].value + " ";
-                        snippet += tokens[j].value + " ";
-                    }
+                    if (braceLevel > 0) body += tokens[j].value + " ";
                     j++;
                 }
 
-                if (braceLevel != 0) {
-                    invalidFunctions.push_back(InvalidFunction("Unmatched braces in function body", snippet));
-                    while (j < tokens.size() && tokens[j].value != "}") j++;
-                    i = j + 1;
-                } else {
+                if (braceLevel != 0) 
+                {
+                    invalidFunctions.push_back(InvalidFunction("Unmatched braces", returnType + " " + name));
+                } 
+                else 
+                {
                     functions.push_back(Function{returnType, name, parameters, body});
-                    i = j;
                 }
             } 
-            else {
-                invalidFunctions.push_back(InvalidFunction("Unexpected token after parameters", snippet + " " + tokens[j].value));
-                while (j < tokens.size() && tokens[j].value != ";" && tokens[j].value != "{") j++;
-                i = j;
+            else 
+            {
+                invalidFunctions.push_back(InvalidFunction("Unexpected token after parameters", returnType + " " + name));
             }
-        } 
-        else {
-            i++;
+
+            i = end;
         }
     }
 }
 
+bool isDefinition(const Function& func) 
+{
+    return !func.body.empty();
+}
 
-void printFunctions() {
-    for (size_t i = 0; i < functions.size(); i++) {
-        cout << "Function " << i + 1 << ":\n" << functions[i].returnType << " " 
-            << functions[i].name << "(" << functions[i].parameters << ")";
-        if (!functions[i].body.empty())
+void printFunctions() 
+{
+    for (size_t i = 0; i < functions.size(); i++) 
+    {
+        const Function& f = functions[i];
+        cout << "Function " << i + 1 << " (" 
+             << (f.body.empty() ? "Declaration" : "Definition") << "):\n";
+        cout << f.returnType << " " << f.name << "(" << f.parameters << ")";
+        if (!f.body.empty())
         {
-            cout << "\n{\n" << "\t" << functions[i].body << "\n}"<< endl;
+            cout << "\n{\n\t" << f.body << "\n}" << endl;
         }
         else
         {
@@ -189,7 +228,6 @@ void printInvalidFunctions()
         cout << "Reason: " << invalidFunctions[i].reason << "\n\n";
     }
 }
-
 
 int main() 
 {

@@ -1,3 +1,4 @@
 int add(int a, int b);
 float brokenFunc(int x { return x; }
 void multiply(int a, int b){ int val = a * b return val }
+int delete(int a, int b)
