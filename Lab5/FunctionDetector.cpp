@@ -120,6 +120,42 @@ size_t findFunctionEnd(size_t start)
     return string::npos; 
 }
 
+bool isValidParameterList(const string& paramStr) 
+{
+    vector<string> paramTokens;
+    string current = "";
+    for (char ch : paramStr) 
+    {
+        if (isspace(ch)) 
+        {
+            if (!current.empty()) 
+            {
+                paramTokens.push_back(current);
+                current.clear();
+            }
+        } 
+        else 
+        {
+            current += ch;
+        }
+    }
+    if (!current.empty()) paramTokens.push_back(current);
+
+    if (paramTokens.size() % 2 != 0) return false;
+
+    for (size_t i = 0; i < paramTokens.size(); i += 2) 
+    {
+        string type = paramTokens[i];
+        string name = paramTokens[i + 1];
+
+        if (!isReturnType(type)) return false;
+        if (!isIdentifier(name)) return false;
+    }
+
+    return true;
+}
+
+
 void detectFunctions() 
 {
     for (size_t i = 0; i < tokens.size(); ++i) 
@@ -153,6 +189,15 @@ void detectFunctions()
                 invalidFunctions.push_back(InvalidFunction("Unmatched parentheses", returnType + " " + name));
                 continue;
             }
+
+            if (!isValidParameterList(parameters)) 
+            {
+                string snippet = returnType + " " + name + "(" + parameters + ")";
+                invalidFunctions.push_back(InvalidFunction("Invalid parameter list", snippet));
+                i = j;
+                continue;
+            }
+
 
             if (j >= tokens.size() || (tokens[j].value != ";" && tokens[j].value != "{")) 
             {
@@ -196,18 +241,13 @@ void detectFunctions()
     }
 }
 
-bool isDefinition(const Function& func) 
-{
-    return !func.body.empty();
-}
-
 void printFunctions() 
 {
     for (size_t i = 0; i < functions.size(); i++) 
     {
         const Function& f = functions[i];
         cout << "Function " << i + 1 << " (" 
-             << (f.body.empty() ? "Declaration" : "Definition") << "):\n";
+             << (f.body.empty() ? "Declaration" : "Declaration with definition") << "):\n";
         cout << f.returnType << " " << f.name << "(" << f.parameters << ")";
         if (!f.body.empty())
         {
