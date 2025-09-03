@@ -43,7 +43,8 @@ void tokenize(const string& line)
     string current = "";
     for (char ch : line) 
     {
-        if (isspace(ch)) {
+        if (isspace(ch)) 
+        {
             if (!current.empty()) 
             {
                 tokens.push_back(Token(getTokenType(current), current));
@@ -77,6 +78,7 @@ struct Function
     string parameters;
     string body;
 };
+
 struct InvalidFunction 
 {
     string reason;
@@ -99,62 +101,30 @@ size_t findFunctionEnd(size_t start)
         {
             parenLevel++;
             inParams = true;
-        } else if (tokens[i].value == ")") 
+        } 
+        else if (tokens[i].value == ")") 
         {
             parenLevel--;
             if (parenLevel == 0) inParams = false;
-        } else if (tokens[i].value == "{") 
+        } 
+        else if (tokens[i].value == "{") 
         {
             braceLevel++;
             inBody = true;
-        } else if (tokens[i].value == "}") 
+        } 
+        else if (tokens[i].value == "}") 
         {
             braceLevel--;
             if (braceLevel == 0 && inBody) return i;
-        } else if (tokens[i].value == ";" && !inParams && !inBody) 
+        } 
+        else if (tokens[i].value == ";" && !inParams && !inBody) 
         {
-            return i; 
+            return i;
         }
         i++;
     }
-    return string::npos; 
+    return string::npos;
 }
-
-bool isValidParameterList(const string& paramStr) 
-{
-    vector<string> paramTokens;
-    string current = "";
-    for (char ch : paramStr) 
-    {
-        if (isspace(ch)) 
-        {
-            if (!current.empty()) 
-            {
-                paramTokens.push_back(current);
-                current.clear();
-            }
-        } 
-        else 
-        {
-            current += ch;
-        }
-    }
-    if (!current.empty()) paramTokens.push_back(current);
-
-    if (paramTokens.size() % 2 != 0) return false;
-
-    for (size_t i = 0; i < paramTokens.size(); i += 2) 
-    {
-        string type = paramTokens[i];
-        string name = paramTokens[i + 1];
-
-        if (!isReturnType(type)) return false;
-        if (!isIdentifier(name)) return false;
-    }
-
-    return true;
-}
-
 
 void detectFunctions() 
 {
@@ -163,25 +133,72 @@ void detectFunctions()
         if (tokens[i].type == "Return Type" &&
             i + 1 < tokens.size() && tokens[i + 1].type == "Identifier" &&
             i + 2 < tokens.size() && tokens[i + 2].value == "(") 
-        {
-            size_t end = findFunctionEnd(i);
-            if (end == string::npos) {
-                string snippet = tokens[i].value + " " + tokens[i + 1].value;
-                invalidFunctions.push_back(InvalidFunction("Could not find function end", snippet));
-                continue;
-            }
+            {
 
             string returnType = tokens[i].value;
             string name = tokens[i + 1].value;
-            string parameters = "", body = "";
             size_t j = i + 3;
             int parenLevel = 1;
+
+            vector<pair<string, string>> paramList;
+            string paramType = "", paramName = "";
+            bool expectType = true;
+
             while (j < tokens.size() && parenLevel > 0) 
             {
                 if (tokens[j].value == "(") parenLevel++;
                 else if (tokens[j].value == ")") parenLevel--;
-                if (parenLevel > 0) parameters += tokens[j].value + " ";
+
+                if (parenLevel > 0) {
+                    if (tokens[j].value == ",") 
+                    {
+                        if (!paramType.empty() && !paramName.empty()) 
+                        {
+                            paramList.push_back({paramType, paramName});
+                            paramType = paramName = "";
+                            expectType = true;
+                        } 
+                        else 
+                        {
+                            invalidFunctions.push_back(InvalidFunction("Malformed parameter", returnType + " " + name));
+                            i = j;
+                            break;
+                        }
+                    } 
+                    else 
+                    {
+                        if (expectType && isReturnType(tokens[j].value)) 
+                        {
+                            paramType = tokens[j].value;
+                            expectType = false;
+                        } 
+                        else if (!expectType && isIdentifier(tokens[j].value)) 
+                        {
+                            paramName = tokens[j].value;
+                        } 
+                        else 
+                        {
+                            invalidFunctions.push_back(InvalidFunction("Invalid parameter format", returnType + " " + name));
+                            i = j;
+                            break;
+                        }
+                    }
+                }
                 j++;
+            }
+
+            if (!paramType.empty() || !paramName.empty()) 
+            {
+                if (!paramType.empty() && !paramName.empty()) 
+                {
+                    paramList.push_back({paramType, paramName});
+                } 
+                else 
+                {
+                    invalidFunctions.push_back(InvalidFunction("Incomplete parameter declaration", returnType + " " + name + "(...)"));
+                    i = j;
+                    continue;
+                }
             }
 
             if (j >= tokens.size()) 
@@ -190,30 +207,24 @@ void detectFunctions()
                 continue;
             }
 
-            if (!isValidParameterList(parameters)) 
+            string parameters = "";
+            for (const auto& p : paramList) 
             {
-                string snippet = returnType + " " + name + "(" + parameters + ")";
-                invalidFunctions.push_back(InvalidFunction("Invalid parameter list", snippet));
-                i = j;
-                continue;
+                parameters += p.first + " " + p.second + ", ";
             }
-
-
-            if (j >= tokens.size() || (tokens[j].value != ";" && tokens[j].value != "{")) 
-            {
-                invalidFunctions.push_back(InvalidFunction("Missing function terminator", returnType + " " + name + "(" + parameters + ")"));
-                i = j != string::npos ? j : i + 1;
-                continue;
-            }
+            if (!parameters.empty()) parameters.pop_back(), parameters.pop_back();
 
             if (tokens[j].value == ";") 
             {
                 functions.push_back(Function{returnType, name, parameters, ""});
+                i = j;
+                continue;
             } 
             else if (tokens[j].value == "{") 
             {
                 j++;
                 int braceLevel = 1;
+                string body = "";
                 while (j < tokens.size() && braceLevel > 0) 
                 {
                     if (tokens[j].value == "{") braceLevel++;
@@ -230,13 +241,15 @@ void detectFunctions()
                 {
                     functions.push_back(Function{returnType, name, parameters, body});
                 }
+                i = j;
+                continue;
             } 
             else 
             {
-                invalidFunctions.push_back(InvalidFunction("Unexpected token after parameters", returnType + " " + name));
+                invalidFunctions.push_back(InvalidFunction("Missing function terminator", returnType + " " + name));
+                i = j;
+                continue;
             }
-
-            i = end;
         }
     }
 }
@@ -249,11 +262,11 @@ void printFunctions()
         cout << "Function " << i + 1 << " (" 
              << (f.body.empty() ? "Declaration" : "Declaration with definition") << "):\n";
         cout << f.returnType << " " << f.name << "(" << f.parameters << ")";
-        if (!f.body.empty())
+        if (!f.body.empty()) 
         {
             cout << "\n{\n\t" << f.body << "\n}" << endl;
-        }
-        else
+        } 
+        else 
         {
             cout << ";\n\n";
         }
@@ -278,15 +291,14 @@ int main()
         cout << "Error opening file: " << inputfile << endl;
         return 1;
     }
-    string fullCode = "";
-    string line = "";
+    string fullCode = "", line = "";
     while (getline(file, line)) 
     {
         fullCode += line + "\n";
     }
     tokenize(fullCode);
-
     file.close();
+
     detectFunctions();
     printFunctions();
     printInvalidFunctions();
