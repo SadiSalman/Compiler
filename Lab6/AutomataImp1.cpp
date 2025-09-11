@@ -1,10 +1,23 @@
 #include <iostream>
+#include <set>
 #include <string>
 using namespace std;
 
 enum State { S1, S2, Dead };
 
-//for a(a+b)*
+//a(a+b)*
+void checkValidity(const string& input)
+{
+    set<char> validChars = {'a', 'b'};
+    for (char c : input) 
+    {
+        if (!validChars.count(c))
+        {
+            cout << "Invalid input. Only 'a' and 'b' are allowed.\n";
+            return;
+        }
+    }
+}
 void checkAutomaton(const string& input) 
 {
     State current = S1;
@@ -43,6 +56,7 @@ int main()
     cout << "\nEnter your input string: ";
     string input;
     getline(cin, input);
+    checkValidity(input);
     checkAutomaton(input);
 
     while (running)
@@ -54,6 +68,7 @@ int main()
         {
             cout << "\nEnter your input string: ";
             getline(cin, input);
+            checkValidity(input);
             checkAutomaton(input);
         } 
         else if (choice == "n" || choice == "N") 
